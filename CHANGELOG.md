@@ -1,5 +1,84 @@
 # Changelog
 
+## Unreleased
+
+- Existing config files are merged, not skipped: `ruff.toml`, `mypy.ini`,
+  `pytest.ini` get the missing sections and keys (INI/TOML, line-based);
+  `.claude/settings.json` and `.devin/hooks.v1.json` get the missing deny rules and
+  hooks (JSON; hooks deduplicated by command). A value the team already set is
+  never replaced; conflicts are printed for a human to decide. `tools/merge-config.mjs`
+  does the merge. `tsconfig.json`, pre-commit and CI files are still copied only when absent.
+
+- Hand-written `AGENTS.md` (root and scoped) is enriched, not skipped: the sections
+  it lacks are added inside a managed block delimited by `<!-- ai-rules:begin -->`
+  and `<!-- ai-rules:end -->`. Human content is never edited and reruns are
+  idempotent. `tools/merge-agents.mjs` does the merge. `CLAUDE.md` and Copilot files
+  are still skipped unless `--force`.
+
+- Typecheck gate with a baseline for every JS package (`package.json`, at the root
+  or one level down): `scripts/typecheck-baseline.mjs` fails only on TypeScript
+  errors missing from `typecheck-baseline.txt` (line and column ignored), with a
+  strict `checkJs` `tsconfig.json`. Existing files are never overwritten. Applies
+  even when no framework is detected.
+
+## 1.8.0 — 2026-12-28
+
+- Agent assets are written when absent: `.devin/skills/verify-change/SKILL.md`
+  (procedure to run the project's own checks), `.devin/workflows/verify.md`,
+  `.claude/agents/reviewer.md` (read-only reviewer subagent) and a `README.md`
+  skeleton with the project name. Existing files are never overwritten.
+- `--plan <dir>`: dry run on a temporary copy (`.env*`, `node_modules` and `.git`
+  excluded). Lists the files that would be added and the harness-score before and
+  after. The real project is never written.
+- Templates are stored with LF line endings, so frontmatter parses in target projects.
+- Adoption steps in the README (plan, branch, sync, review, `--force` only on approval).
+
+## 1.7.0 — 2026-12-28
+
+- Existing projects are protected: a hand-written `AGENTS.md`, `CLAUDE.md` or
+  `.github/copilot-instructions.md` is skipped, not replaced. Use `--force` to
+  replace it (the original is kept as `.bak`).
+- Monorepo support: the Node runtime rule applies when any `package.json` exists
+  (root or one level down), and the mixed-lockfile warning checks every package.
+  Lockfiles are reported, never changed.
+- .NET stack (`dotnet`): detected from `*.csproj` / `*.sln` up to three levels
+  deep. Adds `rules/25-dotnet.md`, `.editorconfig` and a Windows CI workflow
+  (MSBuild + `dotnet test` when a test project exists).
+- Python stack: adds `ruff.toml`, `mypy.ini`, `pytest.ini`, `.pre-commit-config.yaml`
+  and a CI workflow (ruff, format check, mypy, pytest). Existing files are kept.
+- `15-repo-structure.md` and `20-code-style-js.md` apply only when a `package.json`
+  exists, so .NET projects do not receive JavaScript style rules.
+- Harness files add a PostToolUse feedback hook (`lint-after-edit.mjs`): ruff for
+  `.py`, Biome for `.js`/`.json` when installed. Also wired in Claude settings.
+
+## 1.6.0 — 2026-12-28
+
+- Fix: the `.claude/settings.json` template now declares a `hooks.PreToolUse`
+  gate. Before, it held only `permissions`, so harness-score reported
+  `HKS-01 invalid-hook-config` in every target project.
+- `sync.sh` writes the destructive-command gate into targets: `.devin/hooks.v1.json`
+  and `.devin/hooks/gate-destructive.mjs` (copied from this repo's single source).
+  All harness files go through `copy_if_absent`, which never overwrites.
+- Targets that already received the 1.5.0 `.claude/settings.json` keep it (no
+  overwrite). Add the `hooks` block manually or delete the file and re-sync.
+- Measured: a Fastify target synced with 1.6.0 scores L2 (46/105), up from L1 (38/105).
+
+## 1.5.0 — 2026-12-28
+
+- `sync.sh` now writes harness files into target projects, never overwriting:
+  - `.gitignore` gets `.env`, `.env.*` and `!.env.example` (idempotent, CRLF-safe).
+  - `.claude/settings.json` from `rules/stubs/claude-settings.json` (deny rules for
+    force push, hard reset and `.env` reads), only when the file is absent.
+- New fragment `21-node-runtime.md`: always the current Node.js Active LTS line;
+  `engines.node`, CI `node-version` and `@types/node` kept on the same major.
+  Applied to JS projects (those with `package.json`) only.
+- Repository harness: `package.json` tooling (`npm test`, `npm run lint`,
+  `npm run typecheck`), `node:test` suite covering `sync.sh` and the Devin hooks,
+  Biome + strict TypeScript (`checkJs`), husky + lint-staged pre-commit,
+  `.devin/` hooks (destructive-command gate, Biome feedback), skill, workflow,
+  Claude subagent and scoped rules, root `AGENTS.md`, and CI with a
+  `harness-score --min-level 4` gate.
+
 ## 1.4.0 — 2026-10-14
 
 - `60-git-hygiene.md` expanded with two new sections:

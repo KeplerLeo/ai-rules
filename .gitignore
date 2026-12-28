@@ -1,2 +1,7 @@
 MANIFEST.txt
 *.bak
+node_modules/
+.env
+.env.*
+!.env.example
+reports/

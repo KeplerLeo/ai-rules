@@ -1,0 +1,60 @@
+# ai-rules — agent instructions
+
+## Project overview
+
+`ai-rules` is a central, versioned repository of AI-agent rules. It is not an application. `rules/` holds numbered rule fragments, and `sync.sh` composes them into `AGENTS.md` files inside target projects listed in `MANIFEST.txt`. Target projects carry only the generated output and never reference this repository by path.
+
+## Layout
+
+- `rules/` — numbered rule fragments, the single source of truth per topic.
+- `rules/stubs/` — pointer files (`CLAUDE.md`, Copilot instructions) and the Claude settings template written to targets.
+- `sync.sh` — stack detection (`detect_stack`) and writers (`write_out`, `link_claude`, `write_copilot`, `write_harness`).
+- `tests/` — `node:test` suite that runs `sync.sh` against temporary projects.
+- `.devin/` — Devin hooks (`hooks.v1.json`), hook scripts, skill and workflow for this repository.
+- `.claude/` — Claude Code deny rules, a reviewer subagent and scoped rules.
+- `VERSION`, `CHANGELOG.md` — release metadata. Keep `package.json` `version` equal to `VERSION`.
+
+## Build, test and lint commands
+
+- Install: `npm ci`
+- Test: `npm test`
+- Lint: `npm run lint` (Biome). Fix with `npm run format`.
+- Typecheck: `npm run typecheck` (TypeScript, `strict` with `checkJs`).
+- Preview a sync without writing: `./sync.sh --check <project-dir>`
+- Sync one project: `./sync.sh <project-dir>`; sync all: `./sync.sh --all`
+- Harness score: `npx harness-score`; CI gate: `npx harness-score --min-level 4`
+
+## Conventions
+
+- Node: always the current LTS line (v26 today). CI, `engines` and `@types/node` must match it.
+- Bash: `set -euo pipefail`; quote every variable; prefer `[[ ]]` for pattern tests.
+- JavaScript: ES modules (`.mjs`), Biome formatting (2 spaces), JSDoc types checked by `tsc`.
+- Every new `sync.sh` behaviour needs a case in `tests/sync.test.mjs`.
+- Every new footgun becomes a rule fragment, not a note in the chat.
+- Commits: one concern per commit; no force push to `main`.
+- Do not add or remove comments unless the task asks for it.
+
+## Decisões registradas
+
+- **Licença:** nenhuma por padrão. O repo não tem `LICENSE`, e o `sync.sh` não cria um. Escolher licença é decisão do responsável, não do agente.
+- **Gerenciador de pacotes Node:** npm, um único lockfile (`package-lock.json`) versionado por pacote.
+- **Tipos em JavaScript (LoopDesk):** `checkJs` com `strict`, com gate por baseline (`rules/stubs/node/typecheck-baseline.mjs`): o CI só falha com erro que não está na baseline versionada, e a baseline só deve diminuir. Medido sem aplicar: backend com 61 erros (4 arquivos, todos legado); frontend com 138 erros (13 arquivos). Migração para TypeScript fica para depois.
+- **mypy (Python):** `check_untyped_defs` global; código legado isolado por módulo em `ignore_errors`, nunca `ignore_errors` global.
+- **Python no CI:** 3.14, a versão do host onde `iniciar_servidor.bat` roda.
+- **.NET:** sem analyzer no build por enquanto. O template só traz `.editorconfig` e CI, sem alterar `*.csproj` ou `Directory.Build.props`.
+
+## Never
+
+- Edit generated `AGENTS.md` or `CLAUDE.md` files in target projects. Change the fragment here and re-sync.
+- Overwrite a non-generated file in a target project without a `.bak` backup, except the harness files (`.claude/settings.json`, `.devin/hooks.v1.json`, `.devin/hooks/gate-destructive.mjs`), which are only written when absent.
+- Commit `.env` files or any credential. `.gitignore` already blocks `.env` and `.env.*` except `.env.example`.
+- Bypass the hooks: no `--no-verify` and no removal of `.devin/hooks.v1.json` to make a command pass.
+
+## Adding a rule
+
+1. Copy `rules/_template.md` to the next free `rules/NN-topic.md`.
+2. Wire it in `sync.sh` (unconditional list or a stack gate).
+3. Add or update tests, bump `VERSION`, add a `CHANGELOG.md` entry.
+4. Run `npm test && npm run lint && npm run typecheck`, then `./sync.sh --all`.
+
+See the `rules-sync` skill in `.devin/skills/rules-sync/SKILL.md` for the full procedure.

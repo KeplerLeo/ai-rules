@@ -1,0 +1,33 @@
+{
+  "name": "ai-rules",
+  "version": "1.8.0",
+  "private": true,
+  "description": "Central, versioned repository of AI-agent rules composed into project AGENTS.md files by sync.sh.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepare": "husky",
+    "harness": "npx -y harness-score"
+  },
+  "lint-staged": {
+    "*.{js,mjs,json}": "biome check --write --no-errors-on-unmatched"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KeplerLeo/ai-rules.git"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "typescript": "^7.1.2"
+  }
+}
