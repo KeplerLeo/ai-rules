@@ -41,6 +41,7 @@
 ## Decisões registradas
 
 - **Licença:** nenhuma por padrão. O repo não tem `LICENSE`, e o `sync.sh` não cria um. Escolher licença é decisão do responsável, não do agente.
+- **Importação pelos projetos:** por tag fixada. Cada projeto tem `ai-rules.json` (`repo`, `ref`) e `scripts/ai-rules-sync.mjs`, que clona a tag em pasta temporária e roda o `sync.sh` dela. Nada é vendorizado; só o output gerado é commitado. Cada release tem tag anotada `vX.Y.Z` igual a `VERSION`.
 - **Gerenciador de pacotes Node:** npm, um único lockfile (`package-lock.json`) versionado por pacote.
 - **Tipos em JavaScript (LoopDesk):** `checkJs` com `strict`, com gate por baseline (`rules/stubs/node/typecheck-baseline.mjs`): o CI só falha com erro que não está na baseline versionada, e a baseline só deve diminuir. Medido sem aplicar: backend com 61 erros (4 arquivos, todos legado); frontend com 138 erros (13 arquivos). Migração para TypeScript fica para depois.
 - **mypy (Python):** `check_untyped_defs` global; código legado isolado por módulo em `ignore_errors`, nunca `ignore_errors` global.

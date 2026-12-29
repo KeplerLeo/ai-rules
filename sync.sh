@@ -212,6 +212,13 @@ write_harness() {  # write_harness <dir> — .env ignore rules + Claude/Devin ga
   merge_or_copy "$RULES_DIR/stubs/devin-hooks.v1.json" "$dir/.devin/hooks.v1.json"
   copy_if_absent "$AI_RULES_DIR/.devin/hooks/gate-destructive.mjs" "$dir/.devin/hooks/gate-destructive.mjs"
   copy_if_absent "$AI_RULES_DIR/.devin/hooks/lint-after-edit.mjs" "$dir/.devin/hooks/lint-after-edit.mjs"
+  copy_if_absent "$RULES_DIR/stubs/import/ai-rules-sync.mjs" "$dir/scripts/ai-rules-sync.mjs"
+  if [ -e "$dir/ai-rules.json" ] || [ "$CHECK_ONLY" = 1 ]; then
+    copy_if_absent "$RULES_DIR/stubs/import/ai-rules.template.json" "$dir/ai-rules.json"
+  else
+    sed "s|{{AI_RULES_REF}}|v$VERSION|g" "$RULES_DIR/stubs/import/ai-rules.template.json" > "$dir/ai-rules.json"
+    echo "  wrote: $dir/ai-rules.json"
+  fi
 }
 
 render_if_absent() {  # render_if_absent <src> <dst> — expands {{PROJECT_NAME}}; respects --check, never overwrites

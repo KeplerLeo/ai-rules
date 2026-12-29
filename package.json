@@ -1,6 +1,6 @@
 {
   "name": "ai-rules",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": true,
   "description": "Central, versioned repository of AI-agent rules composed into project AGENTS.md files by sync.sh.",
   "type": "module",

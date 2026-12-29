@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.0 — 2026-12-29
+
+- Import by tag: every project receives `scripts/ai-rules-sync.mjs` and
+  `ai-rules.json` (`repo` and `ref`, pinned to the release that generated them).
+  `node scripts/ai-rules-sync.mjs [--check | --plan | --force] [--stack a,b] [dir]`
+  clones that tag into a temp folder, runs its `sync.sh` on the project and removes
+  the clone. Nothing from ai-rules is vendored; only the generated output is committed.
+  A missing tag fails before anything is written.
+
 ## 1.10.0 — 2026-12-29
 
 - JavaScript projects get one standard toolchain: Biome for lint and format
