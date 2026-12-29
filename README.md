@@ -6,7 +6,9 @@ It targets **Node.js · Fastify · React · Vite · Tailwind · Prisma/Supabase*
 ## Current state
 
 - `sync.sh` composes rules and writes harness files **into a project directory** from a local checkout of this repo.
-- Projects are not yet able to import this repo on their own (for example by pinning a tag). That mechanism is planned, not implemented. Projects may reference this repo by path or by tag; the generated output is committed in each project.
+- Projects import ai-rules by tag. Each project has `ai-rules.json` (`repo`, `ref`) and `scripts/ai-rules-sync.mjs`. Running the script clones `ref` into a temp folder, runs its `sync.sh` on the project and removes the clone. Nothing from ai-rules is vendored; only the generated output is committed. A tag that does not exist fails before anything is written.
+- Updating a project: change `ref` in `ai-rules.json` to a newer tag, run `node scripts/ai-rules-sync.mjs --plan`, then run it without `--plan` and review the diff.
+- The first release tag must be pushed before any project can import (see "Releases" below).
 - Existing files are never replaced silently: hand-written content is merged, kept or reported. `--force` is the only way to replace a hand-written file.
 - Verified locally with `npm test` (node:test), `npm run lint` (Biome) and `npm run typecheck` (`tsc` with a baseline gate).
 
@@ -45,6 +47,17 @@ tools/
 ├── merge-agents.mjs        # merges a managed block into a hand-written AGENTS.md
 └── merge-config.mjs        # adds missing keys to INI/TOML and JSON configs
 ```
+
+## Releases
+
+Each release is a commit on `main` plus an annotated tag `vX.Y.Z` matching `VERSION`:
+
+```bash
+git tag -a vX.Y.Z -m "ai-rules vX.Y.Z" <commit>
+git push origin vX.Y.Z
+```
+
+Projects pin the tag in `ai-rules.json`. A project never follows `main`.
 
 ## Usage
 
