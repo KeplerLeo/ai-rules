@@ -289,7 +289,7 @@ write_node_typecheck() {  # write_node_typecheck <dir> — Biome, strict checkJs
     pkg="${pkg%/}"
     [ -f "$pkg/package.json" ] || continue
     found=1
-    copy_if_absent "$RULES_DIR/stubs/node/tsconfig.json" "$pkg/tsconfig.json"
+    copy_if_absent "$RULES_DIR/stubs/node/tsconfig.template.json" "$pkg/tsconfig.json"
     copy_if_absent "$RULES_DIR/stubs/node/typecheck-baseline.mjs" "$pkg/scripts/typecheck-baseline.mjs"
     copy_if_absent "$RULES_DIR/stubs/node/typecheck-baseline.txt" "$pkg/typecheck-baseline.txt"
     merge_or_copy "$RULES_DIR/stubs/node/package.fragment.json" "$pkg/package.json"
