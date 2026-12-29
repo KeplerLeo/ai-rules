@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.10.0 — 2026-12-29
+
+- JavaScript projects get one standard toolchain: Biome for lint and format
+  (`biome.json` at the root, written only when absent), `node --test` for tests,
+  and a `tsc` strict `checkJs` typecheck that is the baseline gate itself
+  (`typecheck-baseline.mjs --run`), so CI never fails on legacy errors already in the baseline.
+- `package.json` is merged, not replaced: `lint`, `format`, `typecheck`, `test` and
+  the devDependencies are added when missing. A script the team already defines
+  (for example an `oxlint` lint) is kept and reported as a conflict.
+- JS CI workflow (`.github/workflows/ci.yml`, only when absent): one matrix job per
+  package found at the root or one level down, running `npm ci`, lint, typecheck and tests on Node 26.
+- `typecheck-baseline.mjs --run <baseline>` runs `tsc` and compares, so the
+  script works as the single typecheck command.
+
 ## 1.9.0 — 2026-12-29
 
 - Line endings: `.gitattributes` pins text files to LF, so templates and scripts

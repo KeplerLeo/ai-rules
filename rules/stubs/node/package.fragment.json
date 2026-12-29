@@ -1,0 +1,13 @@
+{
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "node scripts/typecheck-baseline.mjs --run typecheck-baseline.txt",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

@@ -283,15 +283,20 @@ write_stack_templates() {  # write_stack_templates <dir> <stack> — lint, type,
   esac
 }
 
-write_node_typecheck() {  # write_node_typecheck <dir> — baseline typecheck gate for every JS package; never overwrites
-  local pkg
+write_node_typecheck() {  # write_node_typecheck <dir> — Biome, strict checkJs gate, standard scripts and JS CI; existing files are merged or kept
+  local pkg found=0
   for pkg in "$1" "$1"/*/; do
     pkg="${pkg%/}"
     [ -f "$pkg/package.json" ] || continue
+    found=1
     copy_if_absent "$RULES_DIR/stubs/node/tsconfig.json" "$pkg/tsconfig.json"
     copy_if_absent "$RULES_DIR/stubs/node/typecheck-baseline.mjs" "$pkg/scripts/typecheck-baseline.mjs"
     copy_if_absent "$RULES_DIR/stubs/node/typecheck-baseline.txt" "$pkg/typecheck-baseline.txt"
+    merge_or_copy "$RULES_DIR/stubs/node/package.fragment.json" "$pkg/package.json"
   done
+  [ "$found" = 1 ] || return 0
+  copy_if_absent "$RULES_DIR/stubs/node/biome.template.json" "$1/biome.json"
+  copy_if_absent "$RULES_DIR/stubs/node/ci.yml" "$1/.github/workflows/ci.yml"
 }
 
 lockfile_warnings() {  # lockfile_warnings <dir> — reports (never edits) packages that mix npm with pnpm/yarn
