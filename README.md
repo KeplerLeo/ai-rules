@@ -1,128 +1,154 @@
 # ai-rules
 
-Central, versioned repository of AI-agent rules for my projects, inspired by the
-`storytold/artcraft-services` model (hierarchical `AGENTS.md` + `CLAUDE.md` pointer),
-generalized for the stack: **Node.js · Fastify · React · Vite · Tailwind · Zustand · Prisma/Supabase**.
+Central, versioned repository of AI-agent rules and harness templates for my projects.
+It targets **Node.js · Fastify · React · Vite · Tailwind · Prisma/Supabase**, plus **Python** and **.NET** projects.
 
-## How it works
+## Current state
 
-`rules/` contains numbered rule **fragments** (single source of truth per topic).
-`sync.sh` detects a target project's stack and **composes** the right fragments into
-`AGENTS.md` files inside that project. Projects only carry the generated output —
-they never reference this repo by path.
+- `sync.sh` composes rules and writes harness files **into a project directory** from a local checkout of this repo.
+- Projects are not yet able to import this repo on their own (for example by pinning a tag). That mechanism is planned, not implemented. Projects may reference this repo by path or by tag; the generated output is committed in each project.
+- Existing files are never replaced silently: hand-written content is merged, kept or reported. `--force` is the only way to replace a hand-written file.
+- Verified locally with `npm test` (node:test), `npm run lint` (Biome) and `npm run typecheck` (`tsc` with a baseline gate).
+
+## Layout
 
 ```text
 rules/
-├── 00-header.md          # GENERATED banner + AGENTS.local.md note
-├── 10-overview.md        # per-project overview skeleton ({{PROJECT_NAME}})
-├── 15-repo-structure.md  # canonical domain-driven layout (modules/ + shared/)
-├── 20-code-style-js.md   # universal JS/React style
-├── 21-node-runtime.md    # current Node.js LTS, engines + CI pinned (package.json only)
-├── 30-backend-fastify.md # Fastify conventions        → backend/api/ scope
-├── 35-db-prisma.md       # applied when prisma detected → backend/api/ scope
-├── 36-db-supabase.md     # applied when supabase detected → backend/api/ scope
-├── 40-frontend-react.md  # React/Vite/Tailwind/Zustand → frontend/ scope
-├── 50-testing.md         # vitest + node:test for new code
-├── 60-git-hygiene.md     # one package manager, .gitignore rules
-├── 70-docs-policy.md     # no status/summary .md sprawl
-├── 80-security-env.md    # env vars, secrets, CORS, webhooks
-├── 90-deploy-vercel.md   # applied when vercel.json exists
-├── 91-docker.md          # applied when Dockerfile/compose detected
-├── _template.md          # skeleton + process for adding new fragments
-├── python-stub/AGENTS.md # standalone template for Python projects
+├── 00-header.md            # GENERATED banner
+├── 10-overview.md          # project overview skeleton ({{PROJECT_NAME}})
+├── 15-repo-structure.md    # domain-driven layout (applied to JS projects)
+├── 20-code-style-js.md     # JS/React style (applied to JS projects)
+├── 21-node-runtime.md      # current Node.js LTS, engines and CI pinned (JS projects)
+├── 25-dotnet.md            # .NET Framework / SDK rules (applied when .NET detected)
+├── 30-backend-fastify.md   # Fastify conventions        → backend/api/ scope
+├── 35-db-prisma.md         # applied when Prisma detected → backend/api/ scope
+├── 36-db-supabase.md       # applied when Supabase detected → backend/api/ scope
+├── 40-frontend-react.md    # React/Vite/Tailwind        → frontend/ scope
+├── 50-testing.md           # node:test and the project's test runner
+├── 60-git-hygiene.md       # one package manager per project, branches, commits
+├── 70-docs-policy.md       # no status/summary .md sprawl
+├── 80-security-env.md      # env vars, secrets, CORS, webhooks
+├── 90-deploy-vercel.md     # applied when vercel.json exists
+├── 91-docker.md            # applied when Dockerfile/compose detected
+├── _template.md            # skeleton and process for new fragments
+├── python-stub/AGENTS.md   # standalone AGENTS.md for Python projects
 └── stubs/
-    ├── CLAUDE.md                 # pointer file (fallback when symlinks unavailable)
-    └── copilot-instructions.md   # pointer file for .github/copilot-instructions.md
+    ├── CLAUDE.md                  # pointer used when symlinks are unavailable
+    ├── copilot-instructions.md    # pointer for .github/copilot-instructions.md
+    ├── claude-settings.json       # Claude deny rules + PreToolUse/PostToolUse hooks
+    ├── devin-hooks.v1.json        # Devin PreToolUse gate and PostToolUse lint hook
+    ├── harness/                   # verify skill, workflow, reviewer subagent, README skeleton
+    ├── node/                      # Biome template, tsconfig template, typecheck gate, package scripts, JS CI
+    ├── python/                    # ruff, mypy, pytest, pre-commit, CI
+    └── dotnet/                    # .editorconfig, CI (Windows)
+tools/
+├── merge-agents.mjs        # merges a managed block into a hand-written AGENTS.md
+└── merge-config.mjs        # adds missing keys to INI/TOML and JSON configs
 ```
 
 ## Usage
 
 ```bash
-# Preview what would be generated for one project (writes nothing):
+# Preview what would be written (writes nothing):
 ./sync.sh --check /path/to/project
+
+# Dry run on a temporary copy: new files and harness-score before/after.
+# The real project is never written. Needs network for npx harness-score.
+./sync.sh --plan /path/to/project
 
 # Sync one project:
 ./sync.sh /path/to/project
 
-# Sync every project listed in MANIFEST.txt:
+# Sync every project in MANIFEST.txt (copy MANIFEST.example.txt and fill it in):
 ./sync.sh --all
 
-# Replace hand-written AGENTS.md / CLAUDE.md (backed up to .bak):
+# Replace hand-written AGENTS.md / CLAUDE.md / copilot-instructions.md (originals kept as .bak):
 ./sync.sh --force /path/to/project
 
-# Dry run on a temporary copy: new files and harness-score before/after
-# (the real project is never written):
-./sync.sh --plan /path/to/project
-
-# Force the stack when detection is ambiguous:
+# Force the stack when detection is ambiguous (tokens: fastify prisma supabase react vercel docker python dotnet):
 ./sync.sh --stack fastify,prisma,vercel /path/to/project
 ```
 
-### Typecheck gate with a baseline (JavaScript)
+Set `AI_RULES_NO_SCORE=1` to skip the harness-score run in `--plan`.
 
-Each JS package gets `tsconfig.json` (`checkJs` + `strict`), `scripts/typecheck-baseline.mjs` and an empty `typecheck-baseline.txt`. Run it after `tsc`:
+## Stack detection
 
-```bash
-npx tsc -p tsconfig.json --pretty false > tsc-output.txt; node scripts/typecheck-baseline.mjs tsc-output.txt typecheck-baseline.txt
-```
+| Signal in the project                                     | Stack token | What is applied |
+|-----------------------------------------------------------|-------------|-----------------|
+| `requirements.txt` or `*.py`, and no `package.json`       | `python`    | `python-stub/AGENTS.md`, Python lint/type/test/CI templates |
+| `*.csproj` or `*.sln` up to three levels deep             | `dotnet`    | `25-dotnet`, `.editorconfig`, .NET CI |
+| `fastify` in a `package.json`                             | `fastify`   | `30-backend-fastify`, scoped `backend/` or `api/` AGENTS.md |
+| `@prisma/client` dependency or `prisma/` directory        | `prisma`    | `35-db-prisma` |
+| `@supabase/supabase-js` dependency                        | `supabase`  | `36-db-supabase` |
+| `react` or `vite` dependency, or `vite.config.*`          | `react`     | `40-frontend-react`, scoped `frontend/` AGENTS.md |
+| `vercel.json`                                             | `vercel`    | `90-deploy-vercel` |
+| `Dockerfile*` or `docker-compose*` / `compose*`           | `docker`    | `91-docker` |
+| any `package.json` (root or one level down)               | JS packages | `21-node-runtime`, `15-repo-structure`, `20-code-style-js`, Biome, `tsconfig`, typecheck gate, JS CI |
 
-The gate fails only on errors missing from the baseline. To accept the current state once, run the script with `--update` and commit the baseline. The baseline should only shrink: fixed errors are reported, not required to be removed.
+## What sync writes in a target project
 
-### Adopting in an existing project
+| File | New project | Existing project |
+|------|-------------|------------------|
+| `AGENTS.md` (root, `backend/`, `frontend/`) | written | hand-written: managed block added with the missing sections (`<!-- ai-rules:begin -->` … `<!-- ai-rules:end -->`); generated: rewritten |
+| `CLAUDE.md` | symlink to `AGENTS.md`, or pointer stub | kept if hand-written (`--force` replaces it) |
+| `.github/copilot-instructions.md` | pointer stub | kept if hand-written (`--force` replaces it) |
+| `.gitignore` | `.env`, `.env.*`, `!.env.example` | lines added if missing |
+| `.claude/settings.json` | deny rules + PreToolUse gate + PostToolUse lint | missing rules and hooks added; team values kept, conflicts reported |
+| `.devin/hooks.v1.json` | PreToolUse gate + PostToolUse lint | missing hooks added; team hooks kept |
+| `.devin/hooks/*.mjs` | gate and lint scripts | written only if absent |
+| `.devin/skills/verify-change/SKILL.md`, `.devin/workflows/verify.md`, `.claude/agents/reviewer.md`, `README.md` | written | written only if absent |
+| `ruff.toml`, `mypy.ini`, `pytest.ini` (Python) | written | missing sections and keys added; team values kept, conflicts reported |
+| `.pre-commit-config.yaml`, `.github/workflows/ci.yml` | written | kept if present |
+| `.editorconfig` (.NET) | written | kept if present |
+| `tsconfig.json`, `scripts/typecheck-baseline.mjs`, `typecheck-baseline.txt` (per JS package) | written | kept if present |
+| `package.json` (per JS package) | `lint`, `format`, `typecheck`, `test` scripts and devDependencies | missing scripts and dependencies added; team values kept, conflicts reported |
+| `biome.json` (root, JS projects) | written | kept if present |
+| `.github/workflows/ci.yml` (JS projects) | one matrix job per package: `npm ci`, lint, typecheck, test | kept if present |
 
-1. `./sync.sh --plan <project>` — read the new files and the score delta.
-2. Create a branch in the project (`chore/harness`).
-3. `./sync.sh <project>` — a hand-written `AGENTS.md` is kept as is; the sections it lacks are added inside a managed block (`<!-- ai-rules:begin -->` … `<!-- ai-rules:end -->`). Hand-written `CLAUDE.md` and Copilot files are skipped. Existing `ruff.toml`, `mypy.ini`, `pytest.ini`, `.claude/settings.json` and `.devin/hooks.v1.json` get the missing keys and hooks; values the team already set are kept, and conflicts are printed for a decision. Existing config files (`ruff.toml`, `pytest.ini`, `.editorconfig`, hooks, README) are kept.
-4. Review the diff. Commit in separate commits: harness files, then any formatting changes.
-5. Only after the team agrees, replace a hand-written `AGENTS.md` with `--force` (the original is kept as `.bak`).
+Generated files start with a `GENERATED by ai-rules` banner. Hand-written files are never edited except for the managed block in `AGENTS.md` and the missing keys in configs.
 
 `sync.sh` never creates a `LICENSE`. Without one, `HYG-05` stays at 0 points. That is a deliberate choice, not a gap to fill automatically.
 
+## JavaScript toolchain
+
+- **Lint and format:** Biome (`npm run lint`, `npm run format`). `biome.json` is written once at the root.
+- **Tests:** `node --test` (`npm test`).
+- **Typecheck:** `npm run typecheck` runs `tsc` with `checkJs` and `strict`, then compares the errors with `typecheck-baseline.txt`. The gate fails only on errors missing from the baseline. Accept the current state once with `npx tsc -p tsconfig.json --pretty false > tsc-output.txt` followed by `node scripts/typecheck-baseline.mjs tsc-output.txt typecheck-baseline.txt --update`. The baseline should only shrink.
+- **CI:** one job per package found at the root or one level down, on Node 26, with `npm ci` before each step. Projects need a committed lockfile (`package-lock.json`).
+- The new devDependencies are not installed by sync. Run `npm install` in each package after syncing.
+
+## Adopting in an existing project
+
+1. `./sync.sh --plan <project>`. Read the new files and the score delta.
+2. Create a branch in the project (for example `chore/harness`).
+3. `./sync.sh <project>`. Review the diff. Conflicts printed by the merge step are decisions for the team, not errors.
+4. Commit in separate commits: harness files, then formatting changes (for example `ruff format` or `biome check --write`), then CI.
+5. Only after the team agrees, use `--force` to replace a hand-written `AGENTS.md`, `CLAUDE.md` or `copilot-instructions.md`.
+
+Running Biome, ruff or mypy on legacy code will usually fail on the first run. Fix that in a formatting commit before enabling the CI job.
+
 The score counts files that exist, not whether the agent uses them. Treat a higher level as "the harness is in place", and check the rules against real work.
 
-### What sync writes in the target project
+## Line endings
 
-| File                              | Contents                                                 |
-|-----------------------------------|----------------------------------------------------------|
-| `AGENTS.md`                       | Composed rules for the detected stack                    |
-| `CLAUDE.md`                       | Symlink to `AGENTS.md`, or a pointer stub on Windows     |
-| `.github/copilot-instructions.md` | Pointer stub for GitHub Copilot (repo root only)         |
-| `backend/` or `api/AGENTS.md`     | Backend + detected DB fragments (if dir exists)          |
-| `frontend/AGENTS.md`              | Frontend fragment (if dir exists)                        |
-| `.gitignore`                      | `.env`, `.env.*` and `!.env.example` added if missing    |
-| `.claude/settings.json`           | Deny rules + `PreToolUse` gate hook, only if absent      |
-| `.devin/hooks.v1.json`            | `PreToolUse` gate hook for `exec`, only if absent        |
-| `.devin/hooks/gate-destructive.mjs` | Gate script (blocks force push, hard reset, `rm -rf /`), only if absent |
-| `.claude/settings.json`           | Deny rules (force push, hard reset, `.env` reads), only if absent |
-| `AGENTS.local.md`                 | Optional, hand-written per project — **never overwritten**|
+`.gitattributes` sets `* text=auto eol=lf`. Templates and scripts must stay LF, because copied frontmatter and shell scripts break with CRLF. A test fails if a template, tool or hook is committed with CRLF.
 
-Each generated file starts with a `GENERATED by ai-rules` banner. Existing files
-without the banner (AGENTS.md, CLAUDE.md, copilot-instructions.md) are backed up
-to `.bak` before being replaced — sync never destroys hand-written content.
+## Tests
+
+```bash
+npm test          # node:test suites for sync.sh, merges, hooks, typecheck gate and docs
+npm run lint      # Biome
+npm run typecheck # tsc (strict checkJs), the repo's own tsconfig
+```
 
 ## Adding a rule (new footgun → new fragment)
 
-When a recurring footgun shows up in a project, codify it here once instead of
-patching every repo:
+When a recurring footgun shows up in a project, codify it here once instead of patching every repo:
 
-1. Copy `rules/_template.md` to `rules/NN-topic.md` — pick the next free number
-   in the right range (see `_template.md` for the numbering map).
-2. Write the rule. Footguns-with-motivation beat bare mandates; keep it terse —
-   every line costs context tokens in every agent session.
-3. Wire it in `sync.sh`: append to the unconditional `frags` list, or gate it
-   behind a stack token/scoped dir. New detection signals go in `detect_stack()`
-   and in the table below.
-4. Bump `VERSION`, log it in `CHANGELOG.md`, then `./sync.sh --all`.
+1. Copy `rules/_template.md` to `rules/NN-topic.md`, using the next free number in the right range (see `_template.md`).
+2. Write the rule. Footguns with their motivation beat bare mandates. Keep it terse: every line costs context tokens in every agent session.
+3. Wire it in `sync.sh`: add it to the unconditional `frags` list, or gate it behind a stack token or scoped directory. New detection signals go in `detect_stack()` and in the table above.
+4. Add a test in `tests/`, bump `VERSION` and `package.json` together, and add a `CHANGELOG.md` entry.
+5. Run `npm test && npm run lint && npm run typecheck`, then `./sync.sh --all` from a checkout that has `MANIFEST.txt`.
 
-## Detection rules
-
-| Signal in project                              | Fragments applied             |
-|------------------------------------------------|-------------------------------|
-| `fastify` in `package.json` deps               | 30-backend-fastify            |
-| `@prisma/client` dep or `prisma/` dir          | 35-db-prisma                  |
-| `@supabase/supabase-js` dep                    | 36-db-supabase                |
-| `vite.config.*` or `react`/`vite` deps         | 40-frontend-react             |
-| `vercel.json`                                  | 90-deploy-vercel              |
-| `Dockerfile*`/`docker-compose*.yml`/`compose.*`| 91-docker                     |
-| `requirements.txt`/`*.py`, no `package.json`   | python-stub (copied as-is)    |
-| `backend/`, `api/`, `frontend/` dirs           | scoped AGENTS.md per dir      |
+Decisions taken so far (licence, package manager, typing strategy, Python version) are listed in `AGENTS.md` under "Decisões registradas".
