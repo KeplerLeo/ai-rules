@@ -73,6 +73,21 @@ test("VERSION, package.json and the latest released CHANGELOG heading agree", ()
   );
 });
 
+test("README documents how a new project bootstraps the import", () => {
+  const readme = read("README.md");
+  const section = readme.match(/^## Bootstrap a project\n([\s\S]*?)(?=^## )/m);
+  assert.ok(section, "README must have a 'Bootstrap a project' section");
+  const body = section[1];
+  assert.match(body, /ai-rules\.json/);
+  assert.match(body, /"ref": "v\d+\.\d+\.\d+"/);
+  assert.match(
+    body,
+    /raw\.githubusercontent\.com\/KeplerLeo\/ai-rules\/v\d+\.\d+\.\d+\/rules\/stubs\/import\/ai-rules-sync\.mjs/,
+  );
+  assert.match(body, /node scripts\/ai-rules-sync\.mjs --plan \./);
+  assert.match(body, /node scripts\/ai-rules-sync\.mjs \./);
+});
+
 test("CHANGELOG has no Unreleased section once a version is cut", () => {
   assert.doesNotMatch(read("CHANGELOG.md"), /^## Unreleased/m);
 });

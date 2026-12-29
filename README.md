@@ -48,6 +48,37 @@ tools/
 └── merge-config.mjs        # adds missing keys to INI/TOML and JSON configs
 ```
 
+## Bootstrap a project
+
+Requirements: `git`, `node` (current LTS, 26) and `bash` (on Windows, Git for Windows provides it).
+
+1. Create `ai-rules.json` in the project root, pinned to a release tag:
+
+   ```json
+   {
+     "repo": "https://github.com/KeplerLeo/ai-rules.git",
+     "ref": "v1.11.0"
+   }
+   ```
+
+2. Download the import script from the same tag. Sync writes this script into the project on later runs, so the first copy has to come from the tag:
+
+   ```bash
+   mkdir -p scripts
+   curl -fsSL -o scripts/ai-rules-sync.mjs https://raw.githubusercontent.com/KeplerLeo/ai-rules/v1.11.0/rules/stubs/import/ai-rules-sync.mjs
+   ```
+
+3. Preview what would be written, then write it:
+
+   ```bash
+   node scripts/ai-rules-sync.mjs --plan .
+   node scripts/ai-rules-sync.mjs .
+   ```
+
+   `--plan` needs network access for `npx harness-score`.
+
+4. Review the diff. Commit the harness files and `scripts/ai-rules-sync.mjs` first, then formatting fixes, then CI. `npm install` is needed afterwards, because the Node devDependencies are not installed by sync.
+
 ## Releases
 
 Each release is a commit on `main` plus an annotated tag `vX.Y.Z` matching `VERSION`:
