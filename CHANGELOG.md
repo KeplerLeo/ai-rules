@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.9.0 — 2026-12-29
 
+- Line endings: `.gitattributes` pins text files to LF, so templates and scripts
+  copied to Windows targets keep valid frontmatter. A test fails if a template,
+  tool or hook is committed with CRLF.
+- `AGENTS.md`, `--help` and the layout docs now describe the current writers,
+  merge tools and stack tokens (including `dotnet`).
 - Existing config files are merged, not skipped: `ruff.toml`, `mypy.ini`,
   `pytest.ini` get the missing sections and keys (INI/TOML, line-based);
   `.claude/settings.json` and `.devin/hooks.v1.json` get the missing deny rules and
