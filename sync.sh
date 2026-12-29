@@ -8,7 +8,7 @@
 #   ./sync.sh --force <project-dir>      also replace hand-written AGENTS.md/CLAUDE.md (backed up to .bak)
 #   ./sync.sh --plan <project-dir>       dry run on a temporary copy: new files and harness-score delta
 #   ./sync.sh --stack a,b,c <dir>        force stack (skip detection)
-#                                        tokens: fastify prisma supabase react vercel docker python
+#                                        tokens: fastify prisma supabase react vercel docker python dotnet
 set -euo pipefail
 
 AI_RULES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

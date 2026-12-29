@@ -7,11 +7,15 @@
 ## Layout
 
 - `rules/` — numbered rule fragments, the single source of truth per topic.
-- `rules/stubs/` — pointer files (`CLAUDE.md`, Copilot instructions) and the Claude settings template written to targets.
-- `sync.sh` — stack detection (`detect_stack`) and writers (`write_out`, `link_claude`, `write_copilot`, `write_harness`).
-- `tests/` — `node:test` suite that runs `sync.sh` against temporary projects.
+- `rules/stubs/` — templates written to targets: `CLAUDE.md` and Copilot pointers, the Claude and Devin hook configs, and subfolders: `rules/stubs/harness/` (verify skill, workflow, reviewer subagent, README), `rules/stubs/python/` (ruff, mypy, pytest, pre-commit, CI), `rules/stubs/dotnet/` (editorconfig, CI) and `rules/stubs/node/` (strict `tsconfig.json`, typecheck baseline gate).
+- `rules/25-dotnet.md`, `rules/21-node-runtime.md` — fragments applied by stack.
+- `sync.sh` — stack detection (`detect_stack`) and writers: `write_out`, `link_claude`, `write_copilot`, `write_harness`, `write_agent_assets`, `write_stack_templates`, `write_node_typecheck`, `merge_or_copy`, `plan_project` (`--plan`).
+- `tools/merge-agents.mjs` — merges a managed block into a hand-written `AGENTS.md`. `tools/merge-config.mjs` — adds missing keys to INI/TOML and JSON configs without replacing values.
+- `.github/workflows/ci.yml` — CI: tests, lint, typecheck and the `harness-score --min-level 4` gate.
+- `tests/` — `node:test` suites: sync behaviour, merges, hooks, typecheck gate, line endings and documentation consistency.
 - `.devin/` — Devin hooks (`hooks.v1.json`), hook scripts, skill and workflow for this repository.
 - `.claude/` — Claude Code deny rules, a reviewer subagent and scoped rules.
+- `.gitattributes` — `* text=auto eol=lf`. Templates and scripts must stay LF so copied frontmatter parses on Windows.
 - `VERSION`, `CHANGELOG.md` — release metadata. Keep `package.json` `version` equal to `VERSION`.
 
 ## Build, test and lint commands
@@ -46,7 +50,7 @@
 ## Never
 
 - Edit generated `AGENTS.md` or `CLAUDE.md` files in target projects. Change the fragment here and re-sync.
-- Overwrite a non-generated file in a target project without a `.bak` backup, except the harness files (`.claude/settings.json`, `.devin/hooks.v1.json`, `.devin/hooks/gate-destructive.mjs`), which are only written when absent.
+- Overwrite a non-generated file in a target project without a `.bak` backup. Existing configs are merged, never replaced: `ruff.toml`, `mypy.ini`, `pytest.ini`, `.claude/settings.json` and `.devin/hooks.v1.json` get missing keys and hooks, and a value the team already set is kept and reported. Other harness files (`tsconfig.json`, CI, hook scripts) are written only when absent.
 - Commit `.env` files or any credential. `.gitignore` already blocks `.env` and `.env.*` except `.env.example`.
 - Bypass the hooks: no `--no-verify` and no removal of `.devin/hooks.v1.json` to make a command pass.
 
