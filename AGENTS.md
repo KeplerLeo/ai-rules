@@ -7,7 +7,7 @@
 ## Layout
 
 - `rules/` — numbered rule fragments, the single source of truth per topic.
-- `rules/stubs/` — templates written to targets: `CLAUDE.md` and Copilot pointers, the Claude and Devin hook configs, and subfolders: `rules/stubs/harness/` (verify skill, workflow, reviewer subagent, README), `rules/stubs/python/` (ruff, mypy, pytest, pre-commit, CI), `rules/stubs/dotnet/` (editorconfig, CI) and `rules/stubs/node/` (strict `tsconfig.json`, typecheck baseline gate).
+- `rules/stubs/` — templates written to targets: `CLAUDE.md` and Copilot pointers, the Claude and Devin hook configs, and subfolders: `rules/stubs/harness/` (verify skill, workflow, reviewer subagent, README), `rules/stubs/python/` (ruff, mypy, pytest, pre-commit, CI), `rules/stubs/dotnet/` (editorconfig, CI) and `rules/stubs/node/` (strict `tsconfig.json`, typecheck baseline gate, `biome.template.json`, `package.fragment.json` with the standard scripts and devDependencies, and the JS `ci.yml` that runs lint, typecheck and tests per package).
 - `rules/25-dotnet.md`, `rules/21-node-runtime.md` — fragments applied by stack.
 - `sync.sh` — stack detection (`detect_stack`) and writers: `write_out`, `link_claude`, `write_copilot`, `write_harness`, `write_agent_assets`, `write_stack_templates`, `write_node_typecheck`, `merge_or_copy`, `plan_project` (`--plan`).
 - `tools/merge-agents.mjs` — merges a managed block into a hand-written `AGENTS.md`. `tools/merge-config.mjs` — adds missing keys to INI/TOML and JSON configs without replacing values.
